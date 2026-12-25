@@ -194,16 +194,25 @@ test("extracts regexes accurately across JS, TS, Python, and Go without confusin
 });
 
 // 11. Directory scan of examples/ + inline suppression
+test("severity follows VM evidence: safe lookalikes are low, real attacks stay critical", () => {
+  const safe = ["^(?: {0,3}(?:(?:[*+-]|\\d{1,9}[.)])[ \\t]+|>[ \\t]?))+", "^(?:[ \\t]*(?:\\n|$))+", "(a+)+", "^([a-z]+,)+$"];
+  for (const p of safe) assert.ok(["low", "none"].includes(auditRegex(p).severity), `false alarm on ${p}`);
+  const attacks = ["^(a+)+$", "(a|aa)+$", "(x+x+)+y", "^(\\w+\\s?)*$", "^(?:\\w+[.-]?)+@x$", "^(?:a?b?)*c$"];
+  for (const p of attacks) assert.equal(auditRegex(p).severity, "critical", `missed ${p}`);
+});
+
 test("scans examples/ across JS, TS, Python, Go and respects redos-ignore-next-line", () => {
   const scan = scanPath(path.join(ROOT, "examples"), { maxSteps: 30_000 });
   assert.equal(scan.summary.filesScanned, 4);
   assert.ok(scan.summary.suppressed >= 1, "should suppress redos-ignore-next-line");
-  assert.ok(scan.summary.totalFindings >= 6, `expected >= 6 findings, got ${scan.summary.totalFindings}`);
+  assert.ok(scan.summary.totalFindings >= 5, `expected >= 5 findings, got ${scan.summary.totalFindings}`);
   const langs = new Set(scan.findings.map((f) => f.language));
   assert.ok(langs.has("javascript"));
   assert.ok(langs.has("typescript"));
   assert.ok(langs.has("python"));
-  assert.ok(langs.has("go"));
+  // Go uses RE2 (linear time): its regexes are counted but never reported
+  assert.ok(!langs.has("go"));
+  assert.ok(scan.summary.linearEngine > 0);
 });
 
 // 12. SARIF 2.1.0 schema validation

@@ -7,6 +7,16 @@
 
 Zero-dependency Regular Expression Denial of Service (ReDoS / **CWE-1333**) static analyzer, step-bounded backtracking VM, adversarial witness synthesizer, and multi-language source scanner.
 
+![Terminal demo of regex-dos-auditor](docs/demo.svg)
+
+Run it without cloning or installing (Node.js 20 or newer):
+
+```bash
+npx github:AI-GrandFather/regex-dos-auditor check "^(\w+\s?)*$"
+```
+
+[What changed in the latest version](CHANGELOG.md)
+
 ## Why
 
 A single vulnerable regex like `/^([a-zA-Z0-9._-]+)+@/` can stall a Node.js event loop or Python worker for minutes on a 30-character input. Most regex linters either rely on naive string heuristics (causing false positives on safe delimited patterns like `^([a-z]+,)+$`) or run `RegExp.prototype.test()` directly (which can hang your CI runner).

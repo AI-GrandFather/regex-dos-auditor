@@ -444,6 +444,7 @@ export function analyzeRegex(input, flags = "") {
     if (node.type === "Quantifier" && isUnbounded(node)) {
       checkNestedQuantifier(node, ancestors);
       checkOverlappingAlternation(node, ancestors);
+      checkOptionalSequence(node, ancestors);
       checkQuantifiedBackreference(node, ancestors);
     }
 
@@ -518,6 +519,34 @@ export function analyzeRegex(input, flags = "") {
       });
       break;
     }
+  }
+
+  /**
+   * In `(?:a?b?)*` the text "ab" can be one iteration or two, so n copies split 2^n ways.
+   */
+  function checkOptionalSequence(outer, ancestors) {
+    const body = unwrapSingleGroup(outer.body);
+    if (body?.type !== "Sequence") return;
+    const consuming = body.elements.filter((el) => !CS.isEmpty(allCharset(el)));
+    if (consuming.length < 2 || !consuming.every(canMatchEmpty)) return;
+    findings.push({
+      ruleId: RULES.NESTED_QUANTIFIER.id,
+      ruleName: "optional-sequence",
+      cwe: RULES.NESTED_QUANTIFIER.cwe,
+      title: "Repeated group made only of optional parts",
+      severity: "critical",
+      complexityClass: "exponential",
+      complexity: "O(2^n)",
+      start: outer.start,
+      end: outer.end,
+      snippet: outer.raw,
+      message: `Every part of the repeated group in '${outer.raw}' is optional, so the same text can be split across iterations in O(2^n) ways.`,
+      suggestedFix: null,
+      fixExplanation: "Make at least one part of the group mandatory, or list the alternatives explicitly.",
+      node: outer,
+      pump: consuming.map((el) => CS.sampleChar(firstCharset(el)) || "").join(""),
+      ancestors,
+    });
   }
 
   function checkOverlappingAlternation(outer, ancestors) {

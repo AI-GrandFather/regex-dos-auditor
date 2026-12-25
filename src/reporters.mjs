@@ -167,7 +167,7 @@ export function formatJson(data) {
  * @param {{ version?: string }} [meta]
  */
 export function formatSarif(scanResult, meta = {}) {
-  const version = meta.version || "1.0.0";
+  const version = meta.version || "1.1.0";
   const ruleEntries = Object.values(RULES).map((r) => ({
     id: r.id,
     name: r.name,

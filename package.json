@@ -1,6 +1,6 @@
 {
   "name": "regex-dos-auditor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency ReDoS static analyzer, step-bounded backtracking VM, adversarial witness synthesizer, and multi-language source scanner with SARIF 2.1.0 & interactive HTML reports.",
   "type": "module",
   "main": "./src/index.mjs",
@@ -46,6 +46,7 @@
     "examples/",
     "README.md",
     "LICENSE",
+    "CHANGELOG.md",
     "SECURITY.md"
   ]
 }

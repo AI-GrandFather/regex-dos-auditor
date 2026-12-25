@@ -6,7 +6,7 @@
 
 import * as CS from "./charset.mjs";
 import { compileRegex, runVM } from "./vm.mjs";
-import { allCharset, firstCharset, sampleMinString } from "./analyzer.mjs";
+import { allCharset, firstCharset, sampleMinString, SEVERITY_RANK } from "./analyzer.mjs";
 
 const DEFAULT_LENGTHS = [8, 12, 16, 20];
 
@@ -74,8 +74,41 @@ export function synthesizeAndVerifyWitness(ast, finding, options = {}) {
   };
 }
 
+/**
+ * Check every static finding on the VM and report the worst one that really backtracks.
+ * Static rules over-approximate: `^(?: *\\n)+` has nested quantifiers but nothing after the
+ * group can fail, so it never backtracks. A pattern whose attack strings all run in linear
+ * time is reported as "low" for manual review instead of as a critical vulnerability.
+ */
+export function confirmFindings(analysis, options = {}) {
+  let best = null;
+  for (const finding of analysis.findings) {
+    const witness = synthesizeAndVerifyWitness(analysis.ast, finding, options);
+    if (witness?.confirmed) {
+      const exponential = witness.empiricalClass === "exponential";
+      const severity = finding.complexityClass === "exponential" && !exponential ? "high" : finding.severity;
+      const complexity = exponential ? finding.complexity : finding.complexityClass === "exponential" ? "O(n^2)" : finding.complexity;
+      if (!best || SEVERITY_RANK[severity] > SEVERITY_RANK[best.severity]) {
+        best = { primary: finding, witness, severity, complexity };
+      }
+    }
+  }
+  if (best) return best;
+  const primary = analysis.findings[0];
+  return {
+    primary,
+    witness: synthesizeAndVerifyWitness(analysis.ast, primary, options),
+    severity: "low",
+    complexity: "O(n) in testing",
+  };
+}
+
 function buildPumpComponents(ast, finding) {
   const prefix = buildPrefixBeforeOffset(ast.body, finding.start);
+
+  if (finding.ruleName === "optional-sequence") {
+    return { prefix, pump: finding.pump, pumpCharset: allCharset(finding.node.body) };
+  }
 
   if (finding.ruleName === "nested-quantifier") {
     const inner = finding.innerNode || finding.node;

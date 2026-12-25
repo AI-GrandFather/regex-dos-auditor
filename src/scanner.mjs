@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { analyzeRegex } from "./analyzer.mjs";
-import { synthesizeAndVerifyWitness } from "./witness.mjs";
+import { confirmFindings } from "./witness.mjs";
 
 const DEFAULT_IGNORED_DIRS = new Set([
   "node_modules",
@@ -24,6 +24,9 @@ const DEFAULT_IGNORED_DIRS = new Set([
   "venv",
   "target",
 ]);
+
+// Go's regexp package is RE2-based and guarantees linear time, so backtracking cannot occur.
+const LINEAR_TIME_LANGS = new Set(["go"]);
 
 const EXT_TO_LANG = new Map([
   [".js", "javascript"],
@@ -59,6 +62,7 @@ export function scanPath(targetPath, options = {}) {
   let regexesFound = 0;
   let suppressed = 0;
   let parseErrors = 0;
+  let linearEngine = 0;
   const findings = [];
 
   for (const file of files) {
@@ -74,6 +78,11 @@ export function scanPath(targetPath, options = {}) {
     }
 
     const extracted = extractRegexesFromSource(content, language);
+    if (LINEAR_TIME_LANGS.has(language)) {
+      regexesFound += extracted.length;
+      linearEngine += extracted.length;
+      continue;
+    }
     const lines = content.split(/\r?\n/);
     const relFile = path.relative(rootDir, file) || path.basename(file);
 
@@ -94,10 +103,9 @@ export function scanPath(targetPath, options = {}) {
 
       if (!analysis.vulnerable) continue;
 
-      const primary = analysis.findings[0];
-      const witness = runVm
-        ? synthesizeAndVerifyWitness(analysis.ast, primary, { maxSteps })
-        : null;
+      const { primary, witness, severity, complexity } = runVm
+        ? confirmFindings(analysis, { maxSteps })
+        : { primary: analysis.findings[0], witness: null, severity: analysis.severity, complexity: analysis.complexity };
 
       findings.push({
         file: relFile.replaceAll("\\", "/"),
@@ -108,8 +116,9 @@ export function scanPath(targetPath, options = {}) {
         pattern: item.pattern,
         flags: item.flags,
         sourceSnippet: (lines[item.line - 1] || "").trim(),
-        severity: analysis.severity,
-        complexity: analysis.complexity,
+        severity,
+        complexity,
+        confirmed: witness ? witness.confirmed : null,
         starHeight: analysis.starHeight,
         ruleId: primary.ruleId,
         ruleName: primary.ruleName,
@@ -137,6 +146,7 @@ export function scanPath(targetPath, options = {}) {
     regexesFound,
     suppressed,
     parseErrors,
+    linearEngine,
     totalFindings: findings.length,
     bySeverity: {
       critical: findings.filter((f) => f.severity === "critical").length,
