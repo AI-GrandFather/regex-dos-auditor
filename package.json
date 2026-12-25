@@ -39,5 +39,13 @@
   "dependencies": {},
   "bugs": {
     "url": "https://github.com/AI-GrandFather/regex-dos-auditor/issues"
-  }
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "examples/",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ]
 }
