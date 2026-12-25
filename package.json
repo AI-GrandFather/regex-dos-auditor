@@ -8,7 +8,7 @@
     ".": "./src/index.mjs"
   },
   "bin": {
-    "regex-dos-auditor": "./bin/regex-dos-auditor.mjs"
+    "regex-dos-auditor": "bin/regex-dos-auditor.mjs"
   },
   "scripts": {
     "test": "node test/run.mjs",
@@ -31,7 +31,7 @@
   "homepage": "https://github.com/AI-GrandFather/regex-dos-auditor#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AI-GrandFather/regex-dos-auditor.git"
+    "url": "git+https://github.com/AI-GrandFather/regex-dos-auditor.git"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -26,7 +26,7 @@ A single vulnerable regex like `/^([a-zA-Z0-9._-]+)+@/` can stall a Node.js even
 1. **Real Regex Parser & AST** (`src/parser.mjs`) — recursive-descent parser for JS/PCRE syntax (character classes, ranges, shorthands, capturing/non-capturing/named/atomic groups, lookarounds, greedy/lazy/possessive quantifiers, inline flags, backreferences) backed by interval-based Unicode character-set algebra (`src/charset.mjs`).
 2. **Static ReDoS Complexity Analyzer** (`src/analyzer.mjs`) — detects nested quantifiers (`O(2^n)`), overlapping alternations under repetition (`O(2^n)`), overlapping adjacent quantifiers (`O(n^k)`), quantified variable-length backreferences, and unanchored wildcard scans, with disjoint-delimiter filtering to suppress false positives and concrete safe rewrite suggestions.
 3. **Step-Bounded Instrumented Backtracking VM & Witness Synthesizer** (`src/vm.mjs`, `src/witness.mjs`) — synthesizes adversarial pump strings (`prefix + pump.repeat(k) + suffix`) directly from vulnerable AST subtrees and empirically measures backtracking growth across `k = 8, 12, 16, 20` under a strict `maxSteps` budget so it **never** freezes Node.js.
-4. **Multi-Language Source Scanner** (`src/scanner.mjs`) — extracts regex literals and constructor calls from JavaScript, TypeScript, Python (`re.compile`, `re.search`, etc.), and Go (`regexp.MustCompile`, etc.) with exact file/line/column locations, `.redosignore`, and `// redos-ignore-next-line` suppressions.
+4. **Multi-Language Source Scanner** (`src/scanner.mjs`) — extracts regex literals and constructor calls from JavaScript, TypeScript, Python (`re.compile`, `re.search`, etc.), and counts Go patterns without reporting them, because Go's RE2 engine always runs in linear time. Findings have exact file/line/column locations, `.redosignore`, and `// redos-ignore-next-line` suppressions.
 5. **CI & Executive Reporters** (`src/reporters.mjs`, `src/report-html.mjs`) — ANSI terminal output, JSON, **SARIF 2.1.0** for GitHub Code Scanning, and a standalone zero-CDN interactive HTML dashboard with inline SVG step-growth charts.
 
 ## Quickstart
@@ -49,6 +49,10 @@ node bin/regex-dos-auditor.mjs report examples --out redos-report.html
 # Generate a SARIF 2.1.0 file for GitHub Code Scanning
 node bin/regex-dos-auditor.mjs sarif examples --out redos.sarif
 ```
+
+## How severity is decided
+
+A pattern is **critical** only when a generated attack string really makes it backtrack exponentially. Slower-than-linear patterns that need a very long input are **low** or **medium**. This keeps CI from failing on patterns that only look risky.
 
 ## CLI Reference
 
@@ -126,7 +130,7 @@ src/
   analyzer.mjs      Static ReDoS detector, disjoint-delimiter filter & rewrite engine
   vm.mjs            Step-bounded NFA bytecode compiler & backtracking VM
   witness.mjs       Adversarial pump synthesizer & empirical growth classifier
-  scanner.mjs       Multi-language JS/TS/Python/Go regex extractor
+  scanner.mjs       Multi-language JS/TS/Python regex extractor (Go is counted only)
   reporters.mjs     Terminal, JSON, and SARIF 2.1.0 formatters
   report-html.mjs   Standalone interactive HTML dashboard with inline SVG charts
 bin/
