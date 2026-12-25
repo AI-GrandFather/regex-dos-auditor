@@ -1,0 +1,40 @@
+{
+  "name": "regex-dos-auditor",
+  "version": "1.0.0",
+  "description": "Zero-dependency ReDoS static analyzer, step-bounded backtracking VM, adversarial witness synthesizer, and multi-language source scanner with SARIF 2.1.0 & interactive HTML reports.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "bin": {
+    "regex-dos-auditor": "./bin/regex-dos-auditor.mjs"
+  },
+  "scripts": {
+    "test": "node test/run.mjs",
+    "demo:scan": "node bin/regex-dos-auditor.mjs scan examples"
+  },
+  "keywords": [
+    "redos",
+    "regex",
+    "security",
+    "static-analysis",
+    "sarif",
+    "appsec",
+    "devsecops",
+    "ast",
+    "nodejs",
+    "zero-dependency"
+  ],
+  "author": "Mian Muhammad Athar",
+  "license": "MIT",
+  "homepage": "https://atharbuilds.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AI-GrandFather/regex-dos-auditor.git"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {}
+}
