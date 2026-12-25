@@ -26,9 +26,9 @@
     "nodejs",
     "zero-dependency"
   ],
-  "author": "Mian Muhammad Athar",
+  "author": "Mian Muhammad Athar <athar@atharbuilds.com> (https://atharbuilds.com)",
   "license": "MIT",
-  "homepage": "https://atharbuilds.com",
+  "homepage": "https://github.com/AI-GrandFather/regex-dos-auditor#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/AI-GrandFather/regex-dos-auditor.git"
@@ -36,5 +36,8 @@
   "engines": {
     "node": ">=20.0.0"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "bugs": {
+    "url": "https://github.com/AI-GrandFather/regex-dos-auditor/issues"
+  }
 }
